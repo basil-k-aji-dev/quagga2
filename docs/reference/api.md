@@ -348,13 +348,25 @@ Quagga.offProcessed();
 
 Decodes a single image without using `getUserMedia`. Useful for processing uploaded images or static images.
 
+The same [scan-line processors](configuration.md#decoder-scanline-processors)
+and [extensions](configuration.md#decoder-scanline-extensions)
+apply to single images and continuous scanning. A supplied list replaces
+the entire default list. If a custom processor throws, the `decodeSingle`
+promise rejects with that error.
+
+Use `Quagga.ScanlineProcessors.adaptive` and `Quagga.ScanlineProcessors.otsu`
+directly. The factory `Quagga.ScanlineProcessors.midpoint(offset)` returns
+a function for a single cutoff. See the [processor examples](configuration.md#decoder-scanline-processors)
+for custom functions and named built-ins.
+
 **Parameters**:
 
 - `config` (Object) - Configuration object (subset of full config)
-- `callback` (Function) - Result handler: `callback(result)`
+- `callback` (Function, optional) - Result handler: `callback(result)`
   - `result` (Object) - Same format as `onDetected` callback
 
-**Returns**: `void`
+Returns a promise for the processing result. Invalid processor settings reject
+the promise before scanning starts.
 
 **Important - Default Scaling**: `decodeSingle` has a built-in default of `inputStream.size: 800`. This means images are **automatically scaled to 800px** on their longest side (both larger images scaled down AND smaller images scaled up). The result's `box`, `boxes`, and `line` coordinates are returned in this scaled coordinate space, not the original image dimensions. To use the original image dimensions without scaling, set `inputStream.size` to `0`.
 
@@ -462,7 +474,7 @@ The result object passed to `onDetected`, `onProcessed`, and `decodeSingle` call
     { x: 401.92, y: 70.88 }
   ],
   angle: -0.657,                  // Rotation angle in radians
-  pattern: [0, 0, 1, 1, ...],     // Bar pattern (0=space, 1=bar)
+  pattern: [0, 0, 1, 1, ...],     // Binary pattern (0=light/space, 1=dark/bar)
   box: [                          // Primary bounding box (4 corners)
     [77.41, 410.93],              // Top-left
     [0.05, 310.54],               // Top-right
@@ -492,7 +504,7 @@ The result object passed to `onDetected`, `onProcessed`, and `decodeSingle` call
 | `codeResult.supplement.format` | String | Supplement format: "ean_2" or "ean_5" |
 | `line` | Array | Two points defining the scan line |
 | `angle` | Number | Barcode rotation angle (radians) |
-| `pattern` | Array | Binary pattern (0=space, 1=bar) |
+| `pattern` | Array | Binary pattern from the [scanline processor](configuration.md#decoder-scanline-processors). The reader interprets `0` (light) as a space and `1` (dark) as a bar. |
 | `box` | Array | Bounding box coordinates (4 corner points) |
 | `boxes` | Array | All candidate boxes found during localization. When `locate` is `false`, this contains a single box representing the actual adjusted scanning area (after patch alignment) |
 
